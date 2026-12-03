@@ -1,11 +1,11 @@
 #@ File (label = "Input directory", style = "directory") inDir
 #@ File (label = "Output directory", style = "directory") outDir
 #@ String(label="Image File Extension", required=false, value=".tif") image_extension
-#@ String  (label = "C1 name contains", value = "Phase") C1name
-#@ String  (label = "C2 name contains", value = "GFP") C2name
-#@ String  (label = "C3 name contains", value = "Red") C3name
+#@ String  (label = "C1 name contains", value = "Red") C1name
+#@ String  (label = "C2 name contains", value = "Green") C2name
+#@ String  (label = "C3 name contains", value = "Blue") C3name
 
-# merge exactly 3 channels
+# merge exactly 3 channels, 16 bit, from Cytaiton color brightfield images, to RGB
 # limitations: not recursive
 
 # ---- Setup ----
@@ -14,13 +14,22 @@ import os
 import math
 import io
 from net.imglib2.view import Views
-from ij import IJ, ImagePlus, ImageStack
-from ij.process import ImageProcessor, FloatProcessor, StackProcessor
+from ij import IJ, ImagePlus, ImageStack, WindowManager
+from ij.process import ImageProcessor, FloatProcessor, StackProcessor, ImageConverter
 import string
 from ij.plugin import RGBStackMerge
 
 
+# start with clean slate
+image_ids = WindowManager.getIDList()
 
+if image_ids:
+	for img_id in image_ids:
+		imp = WindowManager.getImage(img_id)
+		# Optional: Mark as saved to prevent "Save changes?" popups
+		imp.changes = False 
+		imp.close()
+        	
 # Create the arrays first
 
 # ---- Find image files ---- 
@@ -73,6 +82,7 @@ for i in range(0, len(C1)):
 	imp2 = IJ.openImage(os.path.join(inputDir,C2[i]))
 	imp3 = IJ.openImage(os.path.join(inputDir,C3[i]))
 	
+
 	#stk1 = imp1.getStack() # get the stack within the ImagePlus
 	#stk2 = imp2.getStack()
 	#stk3 = imp3.getStack()
@@ -80,6 +90,18 @@ for i in range(0, len(C1)):
 	imp2.show()
 	imp3.show()
 	
+	ip1 = imp1.getProcessor()
+	ip1.setMinAndMax(0.0, 65535.0)
+	imp1.updateAndDraw()
+	
+	ip2 = imp2.getProcessor()
+	ip2.setMinAndMax(0.0, 65535.0)
+	imp2.updateAndDraw()
+	
+	ip3 = imp3.getProcessor()
+	ip3.setMinAndMax(0.0, 65535.0)
+	imp3.updateAndDraw()
+
 	C1file = os.path.basename(C1[i])
 	print "File basename is", C1file
 	C2file = os.path.basename(C2[i])
@@ -88,26 +110,37 @@ for i in range(0, len(C1)):
 	# use brackets to prevent spaces in filename from causing problems
 	impMerge =IJ.run("Merge Channels...", "c1=[" + C1file + "] c2=[" + C2file + "] c3=[" + C3file + "] create")
 	
-	#from ij.process import ImageConverter
-
-	#converter = ImageConverter(impMerge)
+	#ic = ImageConverter(impMerge)
+	#ic.convertToRGB()
 	
-	# 3. Convert the image to RGB format in-place
-	#converter.convertToRGB()
+	IJ.run("RGB Color")
 	
-	location = C1file.split("_")[0] # part up to the first underscore
-	print "Location is", location
-	outputName = string.join((location,"_merge", image_extension), "")
+	#location = C1file.split("_")[0] # part up to the first underscore
+	#print "Location is", location
+	outputName = string.join((C1file,"_merge", image_extension), "")
 	print "Output name is", outputName
 	IJ.saveAs(impMerge, "Tiff", os.path.join(outputDir, outputName))
 
 	# clean up
-	# impMerge.flush()
+	
+	image_ids = WindowManager.getIDList()
+
+	if image_ids:
+		for img_id in image_ids:
+			imp = WindowManager.getImage(img_id)
+			# Optional: Mark as saved to prevent "Save changes?" popups
+			imp.changes = False 
+			imp.close()
+        
+	#impMerge.flush()
 	#impMerge.close()
-	impMerge = None
-	imp1 = None
-	imp2 = None
-	imp3 = None
+	#	impMerge = None
+	#	imp1.close()
+	#	imp1 = None
+	#	imp2.close()
+	#	imp2 = None
+	#	imp3.close()
+	#	imp3 = None
 
 IJ.log("Finished")
 
