@@ -17,8 +17,8 @@ from net.imglib2.view import Views
 from ij import IJ, ImagePlus, ImageStack, WindowManager
 from ij.process import ImageProcessor, FloatProcessor, StackProcessor, ImageConverter
 import string
-from ij.plugin import RGBStackMerge
-
+from ij.plugin import RGBStackMerge, RGBStackConverter
+	
 
 # start with clean slate
 image_ids = WindowManager.getIDList()
@@ -82,44 +82,55 @@ for i in range(0, len(C1)):
 	imp2 = IJ.openImage(os.path.join(inputDir,C2[i]))
 	imp3 = IJ.openImage(os.path.join(inputDir,C3[i]))
 	
-
 	#stk1 = imp1.getStack() # get the stack within the ImagePlus
 	#stk2 = imp2.getStack()
 	#stk3 = imp3.getStack()
-	imp1.show() # required
-	imp2.show()
-	imp3.show()
 	
 	ip1 = imp1.getProcessor()
 	ip1.setMinAndMax(0.0, 65535.0)
-	imp1.updateAndDraw()
+	#imp1.updateAndDraw()
 	
 	ip2 = imp2.getProcessor()
 	ip2.setMinAndMax(0.0, 65535.0)
-	imp2.updateAndDraw()
+	#imp2.updateAndDraw()
 	
 	ip3 = imp3.getProcessor()
 	ip3.setMinAndMax(0.0, 65535.0)
-	imp3.updateAndDraw()
-
+	#imp3.updateAndDraw()
+	
 	C1file = os.path.basename(C1[i])
 	print "File basename is", C1file
 	C2file = os.path.basename(C2[i])
 	C3file = os.path.basename(C3[i])
 	
+	# method 1 to merge channels: requires no windows to be shown
+	
+	impMerge = RGBStackMerge.mergeChannels([imp1, imp2, imp3], False)
+	ImageConverter(impMerge).convertToRGB()
+	# generate a new image without showing, by pulling the ImageProcessor from the new RGB
+	copy_ip = impMerge.getProcessor().duplicate()  
+	impRGB = ImagePlus(C1file, copy_ip)  
+  
+	# method 2 to merge channels -- requires show() for the merged only
+	
+	#impRGB = RGBStackMerge.mergeChannels([imp1, imp2, imp3] as ImagePlus[], false)
+	#impMerge = RGBStackMerge.mergeChannels([imp1, imp2, imp3], False)
+	#impMerge.show()
+	#impRGB = RGBStackConverter.convertToRGB(impMerge)
+	
+	# method 3 to merge channels -- requires show() for all
+	
+	#imp1.show() # required
+	#imp2.show()
+	#imp3.show()
+	
 	# use brackets to prevent spaces in filename from causing problems
-	impMerge =IJ.run("Merge Channels...", "c1=[" + C1file + "] c2=[" + C2file + "] c3=[" + C3file + "] create")
-	
-	#ic = ImageConverter(impMerge)
-	#ic.convertToRGB()
-	
-	IJ.run("RGB Color")
+	#impMerge =IJ.run("Merge Channels...", "c1=[" + C1file + "] c2=[" + C2file + "] c3=[" + C3file + "] create")
+
+	#impRGB = IJ.run(impMerge,'RGB Color','')
+
 	
 	# --- edit this section to parse filenames ----
-	# raw single image model: A1_01_1_100Z0_Red_001.tif
-	# location, step, channel number, XY [no underscore] Z, channel name, timepoint
-	
-
 	
 	well = C1file.split("_")[0] # part up to the first underscore
 	print "Well is", well
@@ -131,7 +142,7 @@ for i in range(0, len(C1)):
 			
 		outputName = string.join((well, "_Stitched_ZProj_merge", image_extension), "")
 		print "Output name for", C1file, "is", outputName
-		IJ.saveAs(impMerge, "Tiff", os.path.join(outputDir, outputName))
+		IJ.saveAs(impRGB, "Tiff", os.path.join(outputDir, outputName))
 	
 	elif "ZProj" in C1file:
 		
@@ -142,11 +153,14 @@ for i in range(0, len(C1)):
 		print "XY position is",xy
 		outputName = string.join((well, "_XY",xy, "_ZProj_merge", image_extension), "")
 		print "Output name is", outputName
-		IJ.saveAs(impMerge, "Tiff", os.path.join(outputDir, outputName))
+		IJ.saveAs(impRGB, "Tiff", os.path.join(outputDir, outputName))
 		
 	else:
-		# assume it's a raw image
 		
+		# assume it's a raw image
+		# raw single image model: A1_01_1_100Z0_Red_001.tif
+		# location, step, channel number, XY [no underscore] Z, channel name, timepoint
+	
 		xyz = C1file.split("_")[3] 
 		print "XYZ portion is", xyz
 		
@@ -158,7 +172,7 @@ for i in range(0, len(C1)):
 		
 		outputName = string.join((well, "_XY",xy, "_Z", z, "_merge", image_extension), "")
 		print "Output name is", outputName
-		IJ.saveAs(impMerge, "Tiff", os.path.join(outputDir, outputName))
+		IJ.saveAs(impRGB, "Tiff", os.path.join(outputDir, outputName))
 
 	# clean up
 	
