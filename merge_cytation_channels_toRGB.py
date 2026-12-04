@@ -8,6 +8,12 @@
 # merge exactly 3 channels, 16 bit, from Cytation color brightfield images, to RGB
 # limitations: not recursive; images are matched by order, not filename
 
+#  -------- Suggested text for acknowledgement by core facility users -----------
+#   "These studies used the Confocal and Specialized Microscopy Shared Resource 
+#   of the Herbert Irving Comprehensive Cancer Center at Columbia University, 
+#   funded in part through the NIH/NCI Cancer Center Support Grant P30CA013696."
+
+
 # ---- Setup ----
 
 import os
@@ -18,7 +24,11 @@ from ij import IJ, ImagePlus, ImageStack, WindowManager
 from ij.process import ImageProcessor, FloatProcessor, StackProcessor, ImageConverter
 import string
 from ij.plugin import RGBStackMerge, RGBStackConverter
-	
+
+# Record start time
+start_time = System.nanoTime()
+print "Started at",start_time
+
 
 # start with clean slate
 image_ids = WindowManager.getIDList()
@@ -195,5 +205,13 @@ for i in range(0, len(C1)):
 	#	imp3.close()
 	#	imp3 = None
 
-IJ.log("Finished")
+#  Record end time
+end_time = System.nanoTime()
+
+#  Calculate duration
+elapsed_time = end_time - start_time
+elapsed_seconds = elapsed_time / 1000000000.0
+
+IJ.log("Finished in: " + str(elapsed_seconds) + " seconds")
+
 
