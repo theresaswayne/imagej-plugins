@@ -24,11 +24,11 @@ from ij import IJ, ImagePlus, ImageStack, WindowManager
 from ij.process import ImageProcessor, FloatProcessor, StackProcessor, ImageConverter
 import string
 from ij.plugin import RGBStackMerge, RGBStackConverter
+from java.lang import System
 
 # Record start time
 start_time = System.nanoTime()
 print "Started at",start_time
-
 
 # start with clean slate
 image_ids = WindowManager.getIDList()
@@ -113,22 +113,23 @@ for i in range(0, len(C1)):
 	C2file = os.path.basename(C2[i])
 	C3file = os.path.basename(C3[i])
 	
-	# method 1 to merge channels: requires no windows to be shown
-	
+	# --- method 1 to merge channels: requires no windows to be shown
+	# benchmark 1.9 s
 	impMerge = RGBStackMerge.mergeChannels([imp1, imp2, imp3], False)
 	ImageConverter(impMerge).convertToRGB()
 	# generate a new image without showing, by pulling the ImageProcessor from the new RGB
 	copy_ip = impMerge.getProcessor().duplicate()  
 	impRGB = ImagePlus(C1file, copy_ip)  
   
-	# method 2 to merge channels -- requires show() for the merged only
+	# --- method 2 to merge channels -- requires show() for the merged only
+	# benchmark 3.5 s
 	
-	#impRGB = RGBStackMerge.mergeChannels([imp1, imp2, imp3] as ImagePlus[], false)
 	#impMerge = RGBStackMerge.mergeChannels([imp1, imp2, imp3], False)
 	#impMerge.show()
 	#impRGB = RGBStackConverter.convertToRGB(impMerge)
 	
-	# method 3 to merge channels -- requires show() for all
+	# --- method 3 to merge channels -- requires show() for all
+	# benchmark 5.2 s
 	
 	#imp1.show() # required
 	#imp2.show()
@@ -136,7 +137,6 @@ for i in range(0, len(C1)):
 	
 	# use brackets to prevent spaces in filename from causing problems
 	#impMerge =IJ.run("Merge Channels...", "c1=[" + C1file + "] c2=[" + C2file + "] c3=[" + C3file + "] create")
-
 	#impRGB = IJ.run(impMerge,'RGB Color','')
 
 	
