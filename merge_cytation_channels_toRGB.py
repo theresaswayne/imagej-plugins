@@ -5,8 +5,8 @@
 #@ String  (label = "C2 name contains", value = "Green") C2name
 #@ String  (label = "C3 name contains", value = "Blue") C3name
 
-# merge exactly 3 channels, 16 bit, from Cytaiton color brightfield images, to RGB
-# limitations: not recursive
+# merge exactly 3 channels, 16 bit, from Cytation color brightfield images, to RGB
+# limitations: not recursive; images are matched by order, not filename
 
 # ---- Setup ----
 
@@ -115,11 +115,50 @@ for i in range(0, len(C1)):
 	
 	IJ.run("RGB Color")
 	
-	#location = C1file.split("_")[0] # part up to the first underscore
-	#print "Location is", location
-	outputName = string.join((C1file,"_merge", image_extension), "")
-	print "Output name is", outputName
-	IJ.saveAs(impMerge, "Tiff", os.path.join(outputDir, outputName))
+	# --- edit this section to parse filenames ----
+	# raw single image model: A1_01_1_100Z0_Red_001.tif
+	# location, step, channel number, XY [no underscore] Z, channel name, timepoint
+	
+
+	
+	well = C1file.split("_")[0] # part up to the first underscore
+	print "Well is", well
+	
+	if "Stitched[ZProj" in C1file:
+		
+		# there's no xy or z position; only well
+		# projected stitched model: A1_-1_1_1_Stitched[ZProj[Red]]_001.tif
+			
+		outputName = string.join((well, "_Stitched_ZProj_merge", image_extension), "")
+		print "Output name for", C1file, "is", outputName
+		IJ.saveAs(impMerge, "Tiff", os.path.join(outputDir, outputName))
+	
+	elif "ZProj" in C1file:
+		
+		# it's projected but not stitched; has XY pos but not Z
+		# projected model: A1ROI1_-2_3_63_ZProj[Read 2-Blue]_001.tif or A1_-2_3_99_ZProj[Blue]_001.tif
+
+		xy = C1file.split("_")[3]
+		print "XY position is",xy
+		outputName = string.join((well, "_XY",xy, "_ZProj_merge", image_extension), "")
+		print "Output name is", outputName
+		IJ.saveAs(impMerge, "Tiff", os.path.join(outputDir, outputName))
+		
+	else:
+		# assume it's a raw image
+		
+		xyz = C1file.split("_")[3] 
+		print "XYZ portion is", xyz
+		
+		xy = xyz.split("Z")[0]
+		print "XY position is",xy
+		
+		z = xyz.split("Z")[1]
+		print "Z position is",z
+		
+		outputName = string.join((well, "_XY",xy, "_Z", z, "_merge", image_extension), "")
+		print "Output name is", outputName
+		IJ.saveAs(impMerge, "Tiff", os.path.join(outputDir, outputName))
 
 	# clean up
 	
