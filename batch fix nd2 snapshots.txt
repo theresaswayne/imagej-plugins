@@ -1,0 +1,25 @@
+// paste this into the ImageJ Process > Batch > Macro... window
+// converts snapshots (RGB format) saved as ND2 files from NIS Elements into properly colored RGB TIFFs
+
+// get image name
+title = getTitle();
+
+// fix incorrect composite colors
+Stack.setDisplayMode("color");
+Stack.setChannel(3);
+run("Red");
+Stack.setChannel(1);
+run("Blue");
+
+// convert to RGB
+Property.set("CompositeProjection", "Sum");
+Stack.setDisplayMode("composite");
+run("Stack to RGB");
+
+// close the original image
+selectImage(title);
+close();
+
+// rename and save the RGB image
+selectImage(title+" (RGB)");
+rename(title);
